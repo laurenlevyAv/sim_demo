@@ -1,0 +1,101 @@
+time_horizon_months: 12
+order_cycle_months: 3
+replications: 100
+random_seed: 42
+
+policy:
+  service_level: "cycle"     # monthly no-stockout
+  backorders: false
+  safety_stock: "sum_next_6_months"
+
+demand_noise:
+  type: lognormal
+  cv: 0.25   # coefficient of variation
+
+scenario_controls:
+  global_pct: 0
+  per_entity_pct:
+    US: 0
+    CA: 0
+    NL: 0
+    JP: 0
+  step_changes: []
+  emergency_orders: false
+
+# Supplier parameterization toggle
+us_supplier: NL_KKS_Patheon   # switch to JP_KKC_Toyobo for scenario
+tie_ca_to_us_supplier: true   # CA mirrors US supplier choice by default
+
+# Supplier definitions (keep existing semantics and add DP-specific keys)
+suppliers:
+  NL_KKS_Patheon:
+    # Existing-style keys
+    lead_time_months: 6
+    unit_cost: 4.0
+    lead_time_variability:
+      distribution: normal
+      mean: 6
+      sd: 1
+    carbon_footprint: 0.01
+    # DP-specific keys used by loaders (fallbacks above are respected)
+    dp_lead_time_months: 6   # DP leg = 6 months
+    dp_cost_per_unit: 4.0
+
+  JP_KKC_Toyobo:
+    # Existing-style keys
+    lead_time_months: 4
+    unit_cost: 3.5
+    lead_time_variability:
+      distribution: normal
+      mean: 4
+      sd: 0.5
+    carbon_footprint: 0.02
+    # DP-specific keys used by loaders (fallbacks above are respected)
+    dp_lead_time_months: 6   # Align to 6 months DP
+    dp_cost_per_unit: 3.5
+
+# Packager parameterization: FP outbound lead times
+packagers:
+  US:
+    fp_lead_time_months: 0   # FP leg assumed 0 months
+  NL:
+    fp_lead_time_months: 0
+  JP:
+    fp_lead_time_months: 0
+
+# Which packager site serves each legal entity
+entity_packager_map:
+  US: US
+  CA: US
+  NL: NL
+  JP: JP
+
+# Optional mapping when inventsum.csv lacks dataareaid
+site_entity_map:
+  US01: US
+  CA01: CA
+  NL01: NL
+  JP01: JP
+
+# Routing: keep legacy structure and add canonical fulfilled_from for the sim
+routing:
+  # Legacy style (kept for reference/compatibility)
+  US:
+    dp_source: NL_KKS_Patheon
+    fp_source: US_packager
+  CA:
+    dp_source: US
+    fp_source: US_warehouse
+  NL:
+    dp_source: NL_KKS_Patheon
+    fp_source: NL_packager
+  JP:
+    dp_source: JP_KKC_Toyobo
+    fp_source: JP_packager
+
+  # Canonical mapping used by build_fulfillment_routing()
+  fulfilled_from:
+    US: US
+    CA: US
+    NL: NL
+    JP: JP
